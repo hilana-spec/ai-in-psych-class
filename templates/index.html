@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Research Notes</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <aside class="sidebar">
+        <div class="panel">
+          <h1>Research Notes</h1>
+          <p class="muted">Local-first notes for article review and design synthesis.</p>
+        </div>
+        <div class="panel">
+          <div class="section-header">
+            <h2>Gemini</h2>
+          </div>
+          <form id="ai-settings-form" class="stack">
+            <label>
+              Gemini API key
+              <input type="password" name="google_api_key" placeholder="Paste your Gemini API key" />
+            </label>
+            <div class="inline-actions">
+              <button type="submit">Save key</button>
+              <span id="ai-settings-status" class="muted">{% if ai_enabled %}AI enabled{% else %}AI disabled{% endif %}</span>
+            </div>
+          </form>
+        </div>
+        <div class="panel">
+          <div class="section-header">
+            <h2>Appearance</h2>
+          </div>
+          <form id="theme-form" class="stack">
+            <label>
+              Theme preset
+              <select name="preset" id="theme-preset">
+                <option value="paper">Paper Warmth</option>
+                <option value="forest">Forest Study</option>
+                <option value="ocean">Ocean Notes</option>
+                <option value="custom">Custom</option>
+              </select>
+            </label>
+            <div class="theme-grid">
+              <label>
+                Background
+                <input type="color" name="bg" value="#f3ede2" />
+              </label>
+              <label>
+                Surface
+                <input type="color" name="panelStrong" value="#fff8ed" />
+              </label>
+              <label>
+                Text
+                <input type="color" name="text" value="#22201d" />
+              </label>
+              <label>
+                Accent
+                <input type="color" name="accent" value="#8f3b2e" />
+              </label>
+            </div>
+            <div class="inline-actions">
+              <button id="save-theme-button" type="button">Save theme</button>
+              <button id="reset-theme-button" type="button" class="secondary">Reset</button>
+            </div>
+          </form>
+        </div>
+        <form class="panel filters" method="get" action="/">
+          <h2>Sort and Filter</h2>
+          <label>
+            Project
+            <select name="project_id">
+              <option value="">All projects</option>
+              {% for project in data.projects %}
+              <option value="{{ project.id }}" {% if filters.project_id == project.id %}selected{% endif %}>{{ project.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            Tag
+            <input type="text" name="tag" list="tag-options" value="{{ filters.tag }}" placeholder="e.g. RCT" />
+          </label>
+          <label>
+            Study design
+            <input type="text" name="study_design" value="{{ filters.study_design }}" placeholder="e.g. qualitative" />
+          </label>
+          <label>
+            Sort
+            <select name="sort">
+              <option value="updated_desc" {% if filters.sort == "updated_desc" %}selected{% endif %}>Recently updated</option>
+              <option value="updated_asc" {% if filters.sort == "updated_asc" %}selected{% endif %}>Oldest updated</option>
+              <option value="title_asc" {% if filters.sort == "title_asc" %}selected{% endif %}>Title A-Z</option>
+              <option value="year_desc" {% if filters.sort == "year_desc" %}selected{% endif %}>Year newest</option>
+              <option value="year_asc" {% if filters.sort == "year_asc" %}selected{% endif %}>Year oldest</option>
+            </select>
+          </label>
+          <button type="submit">Apply filters</button>
+        </form>
+
+        <div class="panel">
+          <div class="section-header">
+            <h2>Projects</h2>
+          </div>
+          <form id="project-form" class="stack">
+            <input type="text" name="name" placeholder="New project name" required />
+            <textarea name="description" rows="2" placeholder="Optional project description"></textarea>
+            <button type="submit">Create project</button>
+          </form>
+        </div>
+
+        <div class="panel list-panel">
+          <div class="section-header">
+            <h2>Notes</h2>
+            <button id="new-note-button" type="button" class="secondary">New note</button>
+          </div>
+          <form id="article-upload-form" class="stack upload-form">
+            <label>
+              Upload article
+              <input type="file" name="article" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" />
+            </label>
+            <label>
+              Add to project
+              <select name="project_id">
+                <option value="">None</option>
+                {% for project in data.projects %}
+                <option value="{{ project.id }}">{{ project.name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <button type="submit" {% if not ai_enabled %}disabled{% endif %}>Generate note from article</button>
+            <p class="muted upload-help">
+              {% if ai_enabled %}
+              Upload a PDF or text file and the app will draft a note for review.
+              {% else %}
+              Add `GOOGLE_API_KEY` to `.env` to enable article drafting.
+              {% endif %}
+            </p>
+          </form>
+          <div class="note-list">
+            {% for note in data.notes %}
+            <a class="note-card {% if data.selected_note and data.selected_note.id == note.id %}active{% endif %}" href="/?selected_note_id={{ note.id }}{% if filters.project_id %}&project_id={{ filters.project_id }}{% endif %}{% if filters.tag %}&tag={{ filters.tag }}{% endif %}{% if filters.study_design %}&study_design={{ filters.study_design }}{% endif %}&sort={{ filters.sort }}">
+              <strong>{{ note.title }}</strong>
+              <span>{{ note.project_name or "No project" }}</span>
+              <span>{{ note.study_design or "No design" }}</span>
+              <small>{{ note.publication_year or "" }}</small>
+            </a>
+            {% else %}
+            <p class="muted">No notes yet.</p>
+            {% endfor %}
+          </div>
+        </div>
+        <datalist id="tag-options">
+          {% for tag_name in data.all_tags %}
+          <option value="{{ tag_name }}"></option>
+          {% endfor %}
+        </datalist>
+      </aside>
+
+      <main class="workspace">
+        <section class="panel editor-panel">
+          <div class="section-header">
+            <h2 id="editor-heading">{{ data.selected_note.title if data.selected_note else "New note" }}</h2>
+            <div class="inline-actions">
+              <button id="save-note-button" type="button">Save note</button>
+              <button id="delete-note-button" type="button" class="danger" {% if not data.selected_note %}disabled{% endif %}>Delete</button>
+            </div>
+          </div>
+
+          <form id="note-form" class="note-form">
+            <input type="hidden" name="id" value="{{ data.selected_note.id if data.selected_note else '' }}" />
+            <div class="grid two">
+              <label>
+                Project
+                <select name="project_id">
+                  <option value="">None</option>
+                  {% for project in data.projects %}
+                  <option value="{{ project.id }}" {% if data.selected_note and data.selected_note.project_id == project.id %}selected{% endif %}>{{ project.name }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <label>
+                Title
+                <input type="text" name="title" value="{{ data.selected_note.title if data.selected_note else '' }}" required />
+              </label>
+            </div>
+
+            <div class="grid three">
+              <label>
+                Authors
+                <input type="text" name="authors" value="{{ data.selected_note.authors if data.selected_note else '' }}" />
+              </label>
+              <label>
+                Year
+                <input type="number" name="publication_year" value="{{ data.selected_note.publication_year if data.selected_note and data.selected_note.publication_year else '' }}" />
+              </label>
+              <label>
+                Journal
+                <input type="text" name="journal" value="{{ data.selected_note.journal if data.selected_note else '' }}" />
+              </label>
+            </div>
+
+            <div class="grid two">
+              <label>
+                DOI
+                <input type="text" name="doi" value="{{ data.selected_note.doi if data.selected_note else '' }}" />
+              </label>
+              <label>
+                Study design
+                <input type="text" name="study_design" value="{{ data.selected_note.study_design if data.selected_note else '' }}" />
+              </label>
+            </div>
+
+            <label>
+              Citation
+              <textarea name="citation" rows="2">{{ data.selected_note.citation if data.selected_note else '' }}</textarea>
+            </label>
+            <label>
+              Methods
+              <textarea name="methods" rows="4">{{ data.selected_note.methods if data.selected_note else '' }}</textarea>
+            </label>
+            <label>
+              Findings
+              <textarea name="findings" rows="4">{{ data.selected_note.findings if data.selected_note else '' }}</textarea>
+            </label>
+            <label>
+              Limitations
+              <textarea name="limitations" rows="3">{{ data.selected_note.limitations if data.selected_note else '' }}</textarea>
+            </label>
+            <label>
+              Research notes
+              <textarea name="body" rows="8">{{ data.selected_note.body if data.selected_note else '' }}</textarea>
+            </label>
+            <label>
+              Attached article text
+              <textarea name="attached_text" rows="7">{{ data.selected_note.attached_text if data.selected_note else '' }}</textarea>
+            </label>
+            <label>
+              Tags
+              <input type="text" name="tags" value="{% if data.selected_note %}{{ data.selected_note.tags | map(attribute='name') | join(', ') }}{% endif %}" placeholder="comma, separated, tags" />
+            </label>
+            <label>
+              AI summary
+              <textarea name="ai_summary" rows="3">{{ data.selected_note.ai_summary if data.selected_note else '' }}</textarea>
+            </label>
+          </form>
+        </section>
+
+        <section class="panel scratchpad-panel optional-note-block {% if data.selected_note and data.selected_note.plain_notes %}is-open{% endif %}" id="scratchpad-block">
+          <div class="section-header optional-note-header">
+            <h2>Scratchpad</h2>
+            <button id="add-scratchpad-button" type="button" class="icon-button secondary" {% if data.selected_note and data.selected_note.plain_notes %}hidden{% endif %}>+</button>
+          </div>
+          <label class="optional-note-editor" {% if not data.selected_note or not data.selected_note.plain_notes %}hidden{% endif %}>
+            Scratchpad
+            <textarea form="note-form" name="plain_notes" rows="10" placeholder="Quick thoughts, meeting notes, rough ideas, or reminders you want to keep with this note.">{{ data.selected_note.plain_notes if data.selected_note else '' }}</textarea>
+          </label>
+        </section>
+
+        <section class="panel ai-panel">
+          <div class="section-header">
+            <h2>AI Analysis</h2>
+            <button id="analyze-note-button" type="button" {% if not ai_enabled or not data.selected_note %}disabled{% endif %}>Analyze note</button>
+          </div>
+          <p class="muted">
+            {% if ai_enabled %}
+            Generate tag suggestions and a summary using Google Flash 2.5.
+            {% else %}
+            Add `GOOGLE_API_KEY` to `.env` to enable AI features.
+            {% endif %}
+          </p>
+          <div id="analysis-output" class="stack"></div>
+        </section>
+
+        <section class="panel qa-panel">
+          <div class="section-header">
+            <h2>Ask Your Notes</h2>
+          </div>
+          <form id="qa-form" class="stack">
+            <label>
+              Scope
+              <select name="project_id">
+                <option value="">All projects</option>
+                {% for project in data.projects %}
+                <option value="{{ project.id }}">{{ project.name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>
+              Question
+              <textarea name="question" rows="3" placeholder="What patterns appear across CBT intervention studies?"></textarea>
+            </label>
+            <button type="submit" {% if not ai_enabled %}disabled{% endif %}>Ask question</button>
+          </form>
+          <div id="qa-output" class="stack"></div>
+        </section>
+      </main>
+    </div>
+    <script id="dashboard-data" type="application/json">{{ data | tojson }}</script>
+    <script src="/static/app.js"></script>
+  </body>
+</html>
