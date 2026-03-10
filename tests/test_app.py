@@ -130,3 +130,14 @@ def test_can_save_ai_key_from_web_settings(tmp_path):
     settings_file = tmp_path / "local_settings.json"
     assert settings_file.exists()
     assert "gemini-secret" in settings_file.read_text()
+
+
+def test_dashboard_renders_explicit_note_form_hooks(tmp_path):
+    client = make_client(tmp_path)
+    response = client.get("/")
+    assert response.status_code == 200
+    body = response.text
+    assert 'id="note-id-input"' in body
+    assert 'id="note-title-input"' in body
+    assert 'id="save-feedback"' in body
+    assert 'id="note-search-input"' in body

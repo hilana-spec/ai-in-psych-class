@@ -1,5 +1,6 @@
 const initialData = JSON.parse(document.getElementById("dashboard-data").textContent);
 const THEME_STORAGE_KEY = "research-notes-theme";
+const LAST_SAVED_NOTE_KEY = "research-notes-last-saved";
 const THEME_PRESETS = {
   paper: {
     bg: "#f3ede2",
@@ -128,6 +129,85 @@ function formToPayload(form) {
   };
 }
 
+function getNoteForm() {
+  return document.getElementById("note-form");
+}
+
+function getNoteIdInput() {
+  return document.getElementById("note-id-input");
+}
+
+function getCurrentNoteId() {
+  return getNoteIdInput()?.value || "";
+}
+
+function setCurrentNoteId(noteId) {
+  const input = getNoteIdInput();
+  if (input) {
+    input.value = noteId ? String(noteId) : "";
+  }
+}
+
+function getTitleInput() {
+  return document.getElementById("note-title-input");
+}
+
+function resetNoteTemplate() {
+  const form = getNoteForm();
+  if (!form) {
+    return;
+  }
+
+  form.querySelectorAll("input, textarea, select").forEach((field) => {
+    const tagName = field.tagName.toLowerCase();
+    const type = field.getAttribute("type");
+
+    if (field.id === "note-id-input") {
+      field.value = "";
+      return;
+    }
+
+    if (tagName === "select") {
+      field.selectedIndex = 0;
+      return;
+    }
+
+    if (type === "hidden") {
+      field.value = "";
+      return;
+    }
+
+    if (type === "number" || type === "text" || type === "search") {
+      field.value = "";
+      return;
+    }
+
+    if (tagName === "textarea") {
+      field.value = "";
+    }
+  });
+
+  document.querySelectorAll('[form="note-form"]').forEach((field) => {
+    if (field.tagName.toLowerCase() === "textarea" || field.tagName.toLowerCase() === "input") {
+      field.value = "";
+    }
+  });
+
+  document.querySelectorAll(".editor-dropdown").forEach((dropdown, index) => {
+    dropdown.open = index === 0 || dropdown.querySelector('textarea[name="body"]') !== null;
+  });
+}
+
+function buildSelectedNoteUrl(noteId) {
+  const params = new URLSearchParams(window.location.search);
+  if (noteId) {
+    params.set("selected_note_id", String(noteId));
+  } else {
+    params.delete("selected_note_id");
+  }
+  return `/?${params.toString()}`;
+}
+
 async function request(url, options = {}) {
   const isFormData = options.body instanceof FormData;
   const response = await fetch(url, {
@@ -159,6 +239,19 @@ function showMessage(container, html) {
   container.innerHTML = `<div class="result-card">${html}</div>`;
 }
 
+function updateSaveFeedback(message, tone = "muted") {
+  const feedback = document.getElementById("save-feedback");
+  if (!feedback) {
+    return;
+  }
+  feedback.textContent = message;
+  feedback.className = tone === "success" ? "panel-subtitle" : "muted panel-subtitle";
+}
+
+function showInlineError(message) {
+  updateSaveFeedback(message);
+}
+
 function setAIEnabled(enabled) {
   const status = document.getElementById("ai-settings-status");
   const analyzeButton = document.getElementById("analyze-note-button");
@@ -167,7 +260,7 @@ function setAIEnabled(enabled) {
   if (status) {
     status.textContent = enabled ? "AI enabled" : "AI disabled";
   }
-  if (analyzeButton && !document.getElementById("note-form").id.value) {
+  if (analyzeButton && !getCurrentNoteId()) {
     analyzeButton.disabled = true;
   } else if (analyzeButton) {
     analyzeButton.disabled = !enabled;
@@ -193,6 +286,46 @@ function syncScratchpadVisibility(forceOpen) {
   block.classList.toggle("is-open", open);
   editor.hidden = !open;
   button.hidden = open;
+}
+
+function filterNoteList() {
+  const searchInput = document.getElementById("note-search-input");
+  const cards = Array.from(document.querySelectorAll(".note-card"));
+  const emptyState = document.getElementById("note-search-empty");
+  const count = document.getElementById("note-count");
+  const query = (searchInput?.value || "").trim().toLowerCase();
+  let visibleCount = 0;
+
+  cards.forEach((card) => {
+    const haystack = (card.dataset.noteSearch || "").toLowerCase();
+    const matches = !query || haystack.includes(query);
+    card.hidden = !matches;
+    if (matches) {
+      visibleCount += 1;
+    }
+  });
+
+  if (count) {
+    count.textContent = String(visibleCount);
+  }
+  if (emptyState) {
+    emptyState.hidden = visibleCount !== 0;
+  }
+}
+
+function markRecentlySavedNote() {
+  const savedId = window.sessionStorage.getItem(LAST_SAVED_NOTE_KEY);
+  if (!savedId) {
+    return;
+  }
+  const activeCard = document.querySelector(`.note-card[data-note-id="${savedId}"]`);
+  if (!activeCard) {
+    return;
+  }
+  activeCard.classList.add("recently-saved");
+  activeCard.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  updateSaveFeedback("Saved. Your note is highlighted in Saved Notes.", "success");
+  window.sessionStorage.removeItem(LAST_SAVED_NOTE_KEY);
 }
 
 const activeTheme = getStoredTheme();
@@ -255,7 +388,7 @@ document.getElementById("project-form")?.addEventListener("submit", async (event
     });
     window.location.reload();
   } catch (error) {
-    alert(error.message);
+    showInlineError(`Project save error: ${error.message}`);
   }
 });
 
@@ -266,7 +399,7 @@ document.getElementById("ai-settings-form")?.addEventListener("submit", async (e
     google_api_key: form.google_api_key.value.trim(),
   };
   if (!payload.google_api_key) {
-    alert("Enter a Gemini API key first.");
+    showInlineError("Enter a Gemini API key first.");
     return;
   }
   try {
@@ -277,16 +410,16 @@ document.getElementById("ai-settings-form")?.addEventListener("submit", async (e
     setAIEnabled(response.ai_enabled);
     form.google_api_key.value = "";
   } catch (error) {
-    alert(error.message);
+    showInlineError(`Gemini key save error: ${error.message}`);
   }
 });
 
 document.getElementById("article-upload-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
-  const fileInput = form.querySelector("input[name='article']");
+  const fileInput = document.getElementById("article-file-input");
   if (!fileInput.files.length) {
-    alert("Choose an article file first.");
+    showInlineError("Choose an article file first.");
     return;
   }
   const formData = new FormData();
@@ -295,64 +428,83 @@ document.getElementById("article-upload-form")?.addEventListener("submit", async
     formData.append("project_id", form.project_id.value);
   }
   try {
+    updateSaveFeedback("Reading article and drafting a note...");
     const response = await request("/api/articles/draft", {
       method: "POST",
       body: formData,
     });
-    window.location.href = `/?selected_note_id=${response.id}`;
+    window.sessionStorage.setItem(LAST_SAVED_NOTE_KEY, String(response.id));
+    window.location.href = buildSelectedNoteUrl(response.id);
   } catch (error) {
-    alert(error.message);
+    updateSaveFeedback(`Save error: ${error.message}`);
+  }
+});
+
+document.getElementById("article-file-input")?.addEventListener("change", (event) => {
+  const nameTarget = document.getElementById("article-file-name");
+  const file = event.currentTarget.files?.[0];
+  if (nameTarget) {
+    nameTarget.textContent = file ? file.name : "No file chosen";
   }
 });
 
 document.getElementById("new-note-button")?.addEventListener("click", () => {
-  const form = document.getElementById("note-form");
-  form.reset();
-  form.id.value = "";
+  resetNoteTemplate();
+  setCurrentNoteId("");
+  document.querySelectorAll(".note-card.active, .note-card.recently-saved").forEach((card) => {
+    card.classList.remove("active", "recently-saved");
+  });
   document.getElementById("editor-heading").textContent = "New note";
   document.getElementById("delete-note-button").disabled = true;
+  document.getElementById("analyze-note-button").disabled = true;
+  document.getElementById("analysis-output").innerHTML = "";
+  document.getElementById("qa-output").innerHTML = "";
   syncScratchpadVisibility(false);
+  updateSaveFeedback("Drafting a new note. Save it to add it to Saved Notes.");
+  getTitleInput()?.focus();
 });
 
 document.getElementById("add-scratchpad-button")?.addEventListener("click", () => {
   syncScratchpadVisibility(true);
-  document.querySelector("textarea[name='plain_notes']")?.focus();
+  document.querySelector("#scratchpad-block textarea[name='plain_notes']")?.focus();
 });
 
 document.getElementById("save-note-button")?.addEventListener("click", async () => {
-  const form = document.getElementById("note-form");
+  const form = getNoteForm();
   const payload = formToPayload(form);
-  const noteId = form.id.value;
+  const noteId = getCurrentNoteId();
   try {
+    updateSaveFeedback("Saving note...");
     const response = await request(noteId ? `/api/notes/${noteId}` : "/api/notes", {
       method: noteId ? "PATCH" : "POST",
       body: JSON.stringify(payload),
     });
-    window.location.href = `/?selected_note_id=${response.id}`;
+    window.sessionStorage.setItem(LAST_SAVED_NOTE_KEY, String(response.id));
+    window.location.href = buildSelectedNoteUrl(response.id);
   } catch (error) {
-    alert(error.message);
+    updateSaveFeedback(`Save error: ${error.message}`);
   }
 });
 
 document.getElementById("delete-note-button")?.addEventListener("click", async () => {
-  const form = document.getElementById("note-form");
-  const noteId = form.id.value;
+  const noteId = getCurrentNoteId();
   if (!noteId || !window.confirm("Delete this note?")) {
     return;
   }
   try {
     await request(`/api/notes/${noteId}`, { method: "DELETE" });
-    window.location.href = "/";
+    window.sessionStorage.removeItem(LAST_SAVED_NOTE_KEY);
+    window.location.href = buildSelectedNoteUrl(null);
   } catch (error) {
-    alert(error.message);
+    showInlineError(`Delete error: ${error.message}`);
   }
 });
 
 document.getElementById("analyze-note-button")?.addEventListener("click", async () => {
   const output = document.getElementById("analysis-output");
-  const noteId = document.getElementById("note-form").id.value;
+  const noteId = getCurrentNoteId();
   if (!noteId) {
-    alert("Save the note before running AI analysis.");
+    showInlineError("Save the note before running AI analysis.");
     return;
   }
   showMessage(output, "<p>Analyzing note...</p>");
@@ -410,6 +562,10 @@ if (!initialData.selected_note) {
   document.getElementById("new-note-button")?.click();
 } else {
   syncScratchpadVisibility(false);
+  setCurrentNoteId(initialData.selected_note.id);
 }
 
 setAIEnabled(Boolean(document.getElementById("ai-settings-status")?.textContent.includes("enabled")));
+document.getElementById("note-search-input")?.addEventListener("input", filterNoteList);
+filterNoteList();
+markRecentlySavedNote();

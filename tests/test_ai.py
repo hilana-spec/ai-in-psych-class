@@ -99,3 +99,19 @@ def test_draft_note_from_article_parses_json():
         ai_summary="Short summary",
         tags=["cbt", "trial"],
     )
+
+
+def test_draft_note_from_article_normalizes_loose_model_output():
+    service = AIService(
+        api_key="secret",
+        model="gemini-2.5-flash",
+        http_client=DummyClient(
+            '{"title":"","publication_year":"2024","methods":["Step 1","Step 2"],"findings":{"text":"Main outcome"},"tags":[{"name":"CBT"},{"label":"Trial"}]}'
+        ),
+    )
+    response = service.draft_note_from_article("sample_paper.pdf", "article text")
+    assert response.title == "Sample Paper"
+    assert response.publication_year == 2024
+    assert response.methods == "Step 1, Step 2"
+    assert response.findings == "Main outcome"
+    assert response.tags == ["CBT", "Trial"]

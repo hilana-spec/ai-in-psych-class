@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from json import JSONDecodeError
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 import httpx
 
@@ -69,7 +69,7 @@ class AIService:
             raise AIServiceError("GOOGLE_API_KEY is not configured.")
         prompt = build_article_draft_prompt(filename, article_text[:30000])
         payload = self._generate_json(prompt)
-        return ArticleDraft.model_validate(payload)
+        return ArticleDraft.model_validate(self._normalize_article_draft_payload(payload, filename))
 
     def _generate_json(self, prompt: str) -> Dict:
         response = self.http_client.post(
@@ -105,3 +105,76 @@ class AIService:
                 return json.loads(text[start : end + 1])
             except JSONDecodeError as exc:
                 raise AIServiceError("Model returned malformed JSON.") from exc
+
+    def _normalize_article_draft_payload(self, payload: Dict[str, Any], filename: str) -> Dict[str, Any]:
+        normalized: Dict[str, Any] = {
+            "title": self._coerce_string(payload.get("title")) or self._filename_to_title(filename),
+            "plain_notes": self._coerce_string(payload.get("plain_notes")),
+            "authors": self._coerce_string(payload.get("authors")),
+            "publication_year": self._coerce_year(payload.get("publication_year")),
+            "journal": self._coerce_string(payload.get("journal")),
+            "doi": self._coerce_string(payload.get("doi")),
+            "citation": self._coerce_string(payload.get("citation")),
+            "study_design": self._coerce_string(payload.get("study_design")),
+            "methods": self._coerce_string(payload.get("methods")),
+            "findings": self._coerce_string(payload.get("findings")),
+            "limitations": self._coerce_string(payload.get("limitations")),
+            "body": self._coerce_string(payload.get("body")),
+            "ai_summary": self._coerce_string(payload.get("ai_summary")),
+            "tags": self._coerce_tags(payload.get("tags")),
+        }
+        return normalized
+
+    def _coerce_string(self, value: Any) -> str:
+        if value is None:
+            return ""
+        if isinstance(value, dict):
+            if "text" in value:
+                return str(value["text"]).strip()
+            return ""
+        if isinstance(value, list):
+            return ", ".join(str(item).strip() for item in value if str(item).strip())
+        return str(value).strip()
+
+    def _coerce_year(self, value: Any) -> Optional[int]:
+        if value in (None, ""):
+            return None
+        try:
+            year = int(str(value).strip())
+        except (TypeError, ValueError):
+            return None
+        return year if 1000 <= year <= 3000 else None
+
+    def _coerce_tags(self, value: Any) -> List[str]:
+        if value is None:
+            return []
+        raw_items: List[Any]
+        if isinstance(value, str):
+            raw_items = [part.strip() for part in value.split(",")]
+        elif isinstance(value, list):
+            raw_items = value
+        else:
+            raw_items = [value]
+
+        tags: List[str] = []
+        for item in raw_items:
+            if isinstance(item, dict):
+                candidate = item.get("name") or item.get("tag") or item.get("label") or item.get("text")
+            else:
+                candidate = item
+            cleaned = str(candidate).strip() if candidate is not None else ""
+            if cleaned:
+                tags.append(cleaned)
+        seen = set()
+        deduped = []
+        for tag in tags:
+            key = tag.lower()
+            if key not in seen:
+                seen.add(key)
+                deduped.append(tag)
+        return deduped
+
+    def _filename_to_title(self, filename: str) -> str:
+        stem = filename.rsplit(".", 1)[0]
+        cleaned = " ".join(part for part in stem.replace("_", " ").replace("-", " ").split() if part)
+        return cleaned.title() if cleaned else "Untitled article note"

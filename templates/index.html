@@ -7,17 +7,28 @@
     <link rel="stylesheet" href="/static/styles.css" />
   </head>
   <body>
+    <div class="ambient-orb ambient-orb-one"></div>
+    <div class="ambient-orb ambient-orb-two"></div>
     <div class="page-shell">
       <aside class="sidebar">
-        <div class="panel">
+        <div class="panel hero-panel">
+          <p class="eyebrow">Research Desk</p>
           <h1>Research Notes</h1>
-          <p class="muted">Local-first notes for article review and design synthesis.</p>
-        </div>
-        <div class="panel">
-          <div class="section-header">
-            <h2>Gemini</h2>
+          <p class="muted">Capture article insights, keep drafts tidy, and open deeper note sections only when you need them.</p>
+          <div class="hero-stats">
+            <div>
+              <strong>{{ data.notes | length }}</strong>
+              <span>Saved notes</span>
+            </div>
+            <div>
+              <strong>{{ data.projects | length }}</strong>
+              <span>Projects</span>
+            </div>
           </div>
-          <form id="ai-settings-form" class="stack">
+        </div>
+        <details class="panel dropdown-panel" open>
+          <summary>Gemini</summary>
+          <form id="ai-settings-form" class="stack dropdown-content">
             <label>
               Gemini API key
               <input type="password" name="google_api_key" placeholder="Paste your Gemini API key" />
@@ -27,12 +38,10 @@
               <span id="ai-settings-status" class="muted">{% if ai_enabled %}AI enabled{% else %}AI disabled{% endif %}</span>
             </div>
           </form>
-        </div>
-        <div class="panel">
-          <div class="section-header">
-            <h2>Appearance</h2>
-          </div>
-          <form id="theme-form" class="stack">
+        </details>
+        <details class="panel dropdown-panel">
+          <summary>Appearance</summary>
+          <form id="theme-form" class="stack dropdown-content">
             <label>
               Theme preset
               <select name="preset" id="theme-preset">
@@ -65,59 +74,66 @@
               <button id="reset-theme-button" type="button" class="secondary">Reset</button>
             </div>
           </form>
-        </div>
-        <form class="panel filters" method="get" action="/">
-          <h2>Sort and Filter</h2>
-          <label>
-            Project
-            <select name="project_id">
-              <option value="">All projects</option>
-              {% for project in data.projects %}
-              <option value="{{ project.id }}" {% if filters.project_id == project.id %}selected{% endif %}>{{ project.name }}</option>
-              {% endfor %}
-            </select>
-          </label>
-          <label>
-            Tag
-            <input type="text" name="tag" list="tag-options" value="{{ filters.tag }}" placeholder="e.g. RCT" />
-          </label>
-          <label>
-            Study design
-            <input type="text" name="study_design" value="{{ filters.study_design }}" placeholder="e.g. qualitative" />
-          </label>
-          <label>
-            Sort
-            <select name="sort">
-              <option value="updated_desc" {% if filters.sort == "updated_desc" %}selected{% endif %}>Recently updated</option>
-              <option value="updated_asc" {% if filters.sort == "updated_asc" %}selected{% endif %}>Oldest updated</option>
-              <option value="title_asc" {% if filters.sort == "title_asc" %}selected{% endif %}>Title A-Z</option>
-              <option value="year_desc" {% if filters.sort == "year_desc" %}selected{% endif %}>Year newest</option>
-              <option value="year_asc" {% if filters.sort == "year_asc" %}selected{% endif %}>Year oldest</option>
-            </select>
-          </label>
-          <button type="submit">Apply filters</button>
-        </form>
+        </details>
+        <details class="panel dropdown-panel" open>
+          <summary>Sort and Filter</summary>
+          <form class="filters dropdown-content" method="get" action="/">
+            <label>
+              Project
+              <select name="project_id">
+                <option value="">All projects</option>
+                {% for project in data.projects %}
+                <option value="{{ project.id }}" {% if filters.project_id == project.id %}selected{% endif %}>{{ project.name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>
+              Tag
+              <input type="text" name="tag" list="tag-options" value="{{ filters.tag }}" placeholder="e.g. RCT" />
+            </label>
+            <label>
+              Study design
+              <input type="text" name="study_design" value="{{ filters.study_design }}" placeholder="e.g. qualitative" />
+            </label>
+            <label>
+              Sort
+              <select name="sort">
+                <option value="updated_desc" {% if filters.sort == "updated_desc" %}selected{% endif %}>Recently updated</option>
+                <option value="updated_asc" {% if filters.sort == "updated_asc" %}selected{% endif %}>Oldest updated</option>
+                <option value="title_asc" {% if filters.sort == "title_asc" %}selected{% endif %}>Title A-Z</option>
+                <option value="year_desc" {% if filters.sort == "year_desc" %}selected{% endif %}>Year newest</option>
+                <option value="year_asc" {% if filters.sort == "year_asc" %}selected{% endif %}>Year oldest</option>
+              </select>
+            </label>
+            <button type="submit">Apply filters</button>
+          </form>
+        </details>
 
-        <div class="panel">
-          <div class="section-header">
-            <h2>Projects</h2>
-          </div>
-          <form id="project-form" class="stack">
+        <details class="panel dropdown-panel">
+          <summary>Projects</summary>
+          <form id="project-form" class="stack dropdown-content">
             <input type="text" name="name" placeholder="New project name" required />
             <textarea name="description" rows="2" placeholder="Optional project description"></textarea>
             <button type="submit">Create project</button>
           </form>
-        </div>
+        </details>
 
         <div class="panel list-panel">
           <div class="section-header">
-            <h2>Notes</h2>
+            <div>
+              <h2>Saved Notes</h2>
+              <p class="muted panel-subtitle">Browse, search, and reopen your saved work.</p>
+            </div>
             <button id="new-note-button" type="button" class="secondary">New note</button>
           </div>
           <form id="article-upload-form" class="stack upload-form">
             <label>
               Upload article
-              <input type="file" name="article" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" />
+              <input id="article-file-input" class="visually-hidden" type="file" name="article" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" />
+              <div class="file-picker">
+                <label for="article-file-input" class="file-picker-button">Choose file</label>
+                <span id="article-file-name" class="file-picker-name muted">No file chosen</span>
+              </div>
             </label>
             <label>
               Add to project
@@ -137,18 +153,49 @@
               {% endif %}
             </p>
           </form>
+          <div class="saved-notes-toolbar">
+            <label class="search-label">
+              Find a saved note
+              <input id="note-search-input" type="search" placeholder="Search by title, project, tag, design, or year" />
+            </label>
+            <div class="saved-notes-meta">
+              <strong id="note-count">{{ data.notes | length }}</strong>
+              <span class="muted">notes</span>
+            </div>
+          </div>
           <div class="note-list">
             {% for note in data.notes %}
-            <a class="note-card {% if data.selected_note and data.selected_note.id == note.id %}active{% endif %}" href="/?selected_note_id={{ note.id }}{% if filters.project_id %}&project_id={{ filters.project_id }}{% endif %}{% if filters.tag %}&tag={{ filters.tag }}{% endif %}{% if filters.study_design %}&study_design={{ filters.study_design }}{% endif %}&sort={{ filters.sort }}">
-              <strong>{{ note.title }}</strong>
-              <span>{{ note.project_name or "No project" }}</span>
-              <span>{{ note.study_design or "No design" }}</span>
-              <small>{{ note.publication_year or "" }}</small>
+            <a
+              class="note-card {% if data.selected_note and data.selected_note.id == note.id %}active{% endif %}"
+              data-note-search="{{ note.title }} {{ note.project_name or '' }} {{ note.study_design or '' }} {{ note.publication_year or '' }} {{ note.tags | join(' ') }}"
+              data-note-id="{{ note.id }}"
+              href="/?selected_note_id={{ note.id }}{% if filters.project_id %}&project_id={{ filters.project_id }}{% endif %}{% if filters.tag %}&tag={{ filters.tag }}{% endif %}{% if filters.study_design %}&study_design={{ filters.study_design }}{% endif %}&sort={{ filters.sort }}">
+              <div class="note-card-header">
+                <strong>{{ note.title }}</strong>
+                {% if data.selected_note and data.selected_note.id == note.id %}
+                <span class="note-badge current">Open</span>
+                {% endif %}
+              </div>
+              <div class="note-meta-row">
+                <span>{{ note.project_name or "No project" }}</span>
+                <span>{{ note.study_design or "No design" }}</span>
+                {% if note.publication_year %}
+                <span>{{ note.publication_year }}</span>
+                {% endif %}
+              </div>
+              {% if note.tags %}
+              <div class="chips compact-chips">
+                {% for tag_name in note.tags[:3] %}
+                <span class="chip">{{ tag_name }}</span>
+                {% endfor %}
+              </div>
+              {% endif %}
             </a>
             {% else %}
-            <p class="muted">No notes yet.</p>
+            <p class="muted" id="empty-note-list">No notes yet.</p>
             {% endfor %}
           </div>
+          <p class="muted" id="note-search-empty" hidden>No saved notes match that search.</p>
         </div>
         <datalist id="tag-options">
           {% for tag_name in data.all_tags %}
@@ -160,7 +207,16 @@
       <main class="workspace">
         <section class="panel editor-panel">
           <div class="section-header">
-            <h2 id="editor-heading">{{ data.selected_note.title if data.selected_note else "New note" }}</h2>
+            <div>
+              <h2 id="editor-heading">{{ data.selected_note.title if data.selected_note else "New note" }}</h2>
+              <p id="save-feedback" class="muted panel-subtitle">
+                {% if data.selected_note %}
+                Editing a saved note.
+                {% else %}
+                Create a note, then it will appear in Saved Notes.
+                {% endif %}
+              </p>
+            </div>
             <div class="inline-actions">
               <button id="save-note-button" type="button">Save note</button>
               <button id="delete-note-button" type="button" class="danger" {% if not data.selected_note %}disabled{% endif %}>Delete</button>
@@ -168,8 +224,12 @@
           </div>
 
           <form id="note-form" class="note-form">
-            <input type="hidden" name="id" value="{{ data.selected_note.id if data.selected_note else '' }}" />
-            <div class="grid two">
+            <input id="note-id-input" type="hidden" name="id" value="{{ data.selected_note.id if data.selected_note else '' }}" />
+            <div class="editor-overview">
+              <label>
+                Title
+                <input id="note-title-input" type="text" name="title" value="{{ data.selected_note.title if data.selected_note else '' }}" required />
+              </label>
               <label>
                 Project
                 <select name="project_id">
@@ -179,70 +239,93 @@
                   {% endfor %}
                 </select>
               </label>
-              <label>
-                Title
-                <input type="text" name="title" value="{{ data.selected_note.title if data.selected_note else '' }}" required />
-              </label>
             </div>
 
-            <div class="grid three">
-              <label>
-                Authors
-                <input type="text" name="authors" value="{{ data.selected_note.authors if data.selected_note else '' }}" />
-              </label>
-              <label>
-                Year
-                <input type="number" name="publication_year" value="{{ data.selected_note.publication_year if data.selected_note and data.selected_note.publication_year else '' }}" />
-              </label>
-              <label>
-                Journal
-                <input type="text" name="journal" value="{{ data.selected_note.journal if data.selected_note else '' }}" />
-              </label>
-            </div>
+            <details class="editor-dropdown" open>
+              <summary>Article details</summary>
+              <div class="dropdown-fields">
+                <div class="grid three">
+                  <label>
+                    Authors
+                    <input type="text" name="authors" value="{{ data.selected_note.authors if data.selected_note else '' }}" />
+                  </label>
+                  <label>
+                    Year
+                    <input type="number" name="publication_year" value="{{ data.selected_note.publication_year if data.selected_note and data.selected_note.publication_year else '' }}" />
+                  </label>
+                  <label>
+                    Journal
+                    <input type="text" name="journal" value="{{ data.selected_note.journal if data.selected_note else '' }}" />
+                  </label>
+                </div>
+                <div class="grid two">
+                  <label>
+                    DOI
+                    <input type="text" name="doi" value="{{ data.selected_note.doi if data.selected_note else '' }}" />
+                  </label>
+                  <label>
+                    Study design
+                    <input type="text" name="study_design" value="{{ data.selected_note.study_design if data.selected_note else '' }}" />
+                  </label>
+                </div>
+                <label>
+                  Citation
+                  <textarea name="citation" rows="2">{{ data.selected_note.citation if data.selected_note else '' }}</textarea>
+                </label>
+              </div>
+            </details>
 
-            <div class="grid two">
-              <label>
-                DOI
-                <input type="text" name="doi" value="{{ data.selected_note.doi if data.selected_note else '' }}" />
-              </label>
-              <label>
-                Study design
-                <input type="text" name="study_design" value="{{ data.selected_note.study_design if data.selected_note else '' }}" />
-              </label>
-            </div>
+            <details class="editor-dropdown">
+              <summary>Methods and findings</summary>
+              <div class="dropdown-fields">
+                <label>
+                  Methods
+                  <textarea name="methods" rows="4">{{ data.selected_note.methods if data.selected_note else '' }}</textarea>
+                </label>
+                <label>
+                  Findings
+                  <textarea name="findings" rows="4">{{ data.selected_note.findings if data.selected_note else '' }}</textarea>
+                </label>
+                <label>
+                  Limitations
+                  <textarea name="limitations" rows="3">{{ data.selected_note.limitations if data.selected_note else '' }}</textarea>
+                </label>
+              </div>
+            </details>
 
-            <label>
-              Citation
-              <textarea name="citation" rows="2">{{ data.selected_note.citation if data.selected_note else '' }}</textarea>
-            </label>
-            <label>
-              Methods
-              <textarea name="methods" rows="4">{{ data.selected_note.methods if data.selected_note else '' }}</textarea>
-            </label>
-            <label>
-              Findings
-              <textarea name="findings" rows="4">{{ data.selected_note.findings if data.selected_note else '' }}</textarea>
-            </label>
-            <label>
-              Limitations
-              <textarea name="limitations" rows="3">{{ data.selected_note.limitations if data.selected_note else '' }}</textarea>
-            </label>
-            <label>
-              Research notes
-              <textarea name="body" rows="8">{{ data.selected_note.body if data.selected_note else '' }}</textarea>
-            </label>
-            <label>
-              Attached article text
-              <textarea name="attached_text" rows="7">{{ data.selected_note.attached_text if data.selected_note else '' }}</textarea>
-            </label>
-            <label>
-              Tags
-              <input type="text" name="tags" value="{% if data.selected_note %}{{ data.selected_note.tags | map(attribute='name') | join(', ') }}{% endif %}" placeholder="comma, separated, tags" />
-            </label>
-            <label>
-              AI summary
-              <textarea name="ai_summary" rows="3">{{ data.selected_note.ai_summary if data.selected_note else '' }}</textarea>
-            </label>
+            <details class="editor-dropdown" open>
+              <summary>Research notes</summary>
+              <div class="dropdown-fields">
+                <label>
+                  Research notes
+                  <textarea name="body" rows="8">{{ data.selected_note.body if data.selected_note else '' }}</textarea>
+                </label>
+              </div>
+            </details>
+
+            <details class="editor-dropdown">
+              <summary>Source text</summary>
+              <div class="dropdown-fields">
+                <label>
+                  Attached article text
+                  <textarea name="attached_text" rows="7">{{ data.selected_note.attached_text if data.selected_note else '' }}</textarea>
+                </label>
+              </div>
+            </details>
+
+            <details class="editor-dropdown">
+              <summary>Tags and AI summary</summary>
+              <div class="dropdown-fields">
+                <label>
+                  Tags
+                  <input type="text" name="tags" value="{% if data.selected_note %}{{ data.selected_note.tags | map(attribute='name') | join(', ') }}{% endif %}" placeholder="comma, separated, tags" />
+                </label>
+                <label>
+                  AI summary
+                  <textarea name="ai_summary" rows="3">{{ data.selected_note.ai_summary if data.selected_note else '' }}</textarea>
+                </label>
+              </div>
+            </details>
           </form>
         </section>
 
