@@ -165,6 +165,7 @@ def test_dashboard_renders_explicit_note_form_hooks(tmp_path):
     assert 'id="save-feedback"' in body
     assert 'id="note-search-input"' in body
     assert 'id="pin-current-note-button"' in body
+    assert 'id="dark-mode-toggle"' in body
     assert 'data-open-note-link="true"' in body
 
 

@@ -1,5 +1,6 @@
 const initialData = JSON.parse(document.getElementById("dashboard-data").textContent);
 const THEME_STORAGE_KEY = "research-notes-theme";
+const COLOR_MODE_STORAGE_KEY = "research-notes-color-mode";
 const LAST_SAVED_NOTE_KEY = "research-notes-last-saved";
 const THEME_PRESETS = {
   paper: {
@@ -20,6 +21,12 @@ const THEME_PRESETS = {
     text: "#1b2d39",
     accent: "#2c6a8c",
   },
+};
+const DARK_THEME = {
+  bg: "#13171c",
+  panelStrong: "#1b232c",
+  text: "#edf1f5",
+  accent: "#d47e5d",
 };
 
 function hexToRgb(hex) {
@@ -46,20 +53,28 @@ function mix(hex, target, weight) {
   return `#${toHex(blend.r)}${toHex(blend.g)}${toHex(blend.b)}`;
 }
 
+function resolveTheme(theme) {
+  if (getStoredColorMode() !== "dark") {
+    return theme;
+  }
+  return { ...theme, ...DARK_THEME };
+}
+
 function applyTheme(theme) {
   const body = document.body;
+  const resolvedTheme = resolveTheme(theme);
   body.dataset.theme = theme.preset === "custom" ? "custom" : theme.preset;
-  body.style.setProperty("--bg", theme.bg);
-  body.style.setProperty("--bg-strong", mix(theme.bg, "#000000", 0.08));
-  body.style.setProperty("--panel", `${mix(theme.panelStrong, "#ffffff", 0.12)}ee`);
-  body.style.setProperty("--panel-strong", theme.panelStrong);
-  body.style.setProperty("--text", theme.text);
-  body.style.setProperty("--muted", mix(theme.text, "#ffffff", 0.35));
-  body.style.setProperty("--line", `${mix(theme.text, "#ffffff", 0.78)}66`);
-  body.style.setProperty("--accent", theme.accent);
-  body.style.setProperty("--accent-strong", mix(theme.accent, "#000000", 0.2));
-  body.style.setProperty("--danger", mix("#a32626", theme.accent, 0.2));
-  body.style.setProperty("--shadow", `0 18px 50px ${mix(theme.accent, "#000000", 0.7)}22`);
+  body.style.setProperty("--bg", resolvedTheme.bg);
+  body.style.setProperty("--bg-strong", mix(resolvedTheme.bg, "#000000", 0.18));
+  body.style.setProperty("--panel", `${mix(resolvedTheme.panelStrong, "#ffffff", 0.12)}ee`);
+  body.style.setProperty("--panel-strong", resolvedTheme.panelStrong);
+  body.style.setProperty("--text", resolvedTheme.text);
+  body.style.setProperty("--muted", mix(resolvedTheme.text, "#ffffff", getStoredColorMode() === "dark" ? 0.5 : 0.35));
+  body.style.setProperty("--line", `${mix(resolvedTheme.text, "#ffffff", getStoredColorMode() === "dark" ? 0.82 : 0.78)}66`);
+  body.style.setProperty("--accent", resolvedTheme.accent);
+  body.style.setProperty("--accent-strong", mix(resolvedTheme.accent, "#000000", 0.2));
+  body.style.setProperty("--danger", mix("#a32626", resolvedTheme.accent, 0.2));
+  body.style.setProperty("--shadow", `0 18px 50px ${mix(resolvedTheme.accent, "#000000", 0.7)}22`);
 }
 
 function getStoredTheme() {
@@ -91,6 +106,29 @@ function syncThemeForm(theme) {
   form.panelStrong.value = theme.panelStrong;
   form.text.value = theme.text;
   form.accent.value = theme.accent;
+}
+
+function getStoredColorMode() {
+  const raw = window.localStorage.getItem(COLOR_MODE_STORAGE_KEY);
+  return raw === "dark" ? "dark" : "light";
+}
+
+function syncDarkModeToggle(mode) {
+  const toggle = document.getElementById("dark-mode-toggle");
+  if (toggle) {
+    toggle.checked = mode === "dark";
+  }
+}
+
+function applyColorMode(mode) {
+  document.body.dataset.colorMode = mode;
+  syncDarkModeToggle(mode);
+}
+
+function setColorMode(mode) {
+  window.localStorage.setItem(COLOR_MODE_STORAGE_KEY, mode);
+  applyColorMode(mode);
+  setTheme(getStoredTheme());
 }
 
 function setTheme(theme) {
@@ -377,6 +415,7 @@ function markRecentlySavedNote() {
 }
 
 const activeTheme = getStoredTheme();
+applyColorMode(getStoredColorMode());
 setTheme(activeTheme);
 
 document.getElementById("theme-preset")?.addEventListener("change", (event) => {
@@ -420,6 +459,10 @@ document.getElementById("reset-theme-button")?.addEventListener("click", () => {
   const theme = { preset: "paper", ...THEME_PRESETS.paper };
   window.localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(theme));
   setTheme(theme);
+});
+
+document.getElementById("dark-mode-toggle")?.addEventListener("change", (event) => {
+  setColorMode(event.currentTarget.checked ? "dark" : "light");
 });
 
 document.getElementById("project-form")?.addEventListener("submit", async (event) => {

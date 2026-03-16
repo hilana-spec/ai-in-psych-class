@@ -54,6 +54,13 @@ body {
     linear-gradient(180deg, #f8efe4 0%, #eddcc7 100%);
 }
 
+body[data-color-mode="dark"] {
+  background:
+    radial-gradient(circle at top left, rgba(212, 126, 93, 0.12), transparent 26%),
+    radial-gradient(circle at bottom right, rgba(86, 125, 150, 0.12), transparent 22%),
+    linear-gradient(180deg, #0f1419 0%, #151b22 100%);
+}
+
 .ambient-orb {
   position: fixed;
   border-radius: 999px;
@@ -105,6 +112,10 @@ textarea {
   backdrop-filter: blur(10px);
 }
 
+body[data-color-mode="dark"] .sidebar {
+  background: rgba(20, 26, 33, 0.76);
+}
+
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.72fr);
@@ -132,6 +143,12 @@ textarea {
 .hero-panel {
   background:
     linear-gradient(145deg, rgba(255, 248, 240, 0.96), rgba(241, 225, 203, 0.78)),
+    var(--panel);
+}
+
+body[data-color-mode="dark"] .hero-panel {
+  background:
+    linear-gradient(145deg, rgba(29, 38, 47, 0.96), rgba(22, 29, 36, 0.82)),
     var(--panel);
 }
 
@@ -220,6 +237,20 @@ textarea {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.toggle-row input[type="checkbox"] {
+  width: 48px;
+  height: 28px;
+  padding: 0;
+  accent-color: var(--accent);
 }
 
 .note-form,
@@ -384,6 +415,10 @@ button.danger {
   background: rgba(255, 251, 246, 0.82);
 }
 
+body[data-color-mode="dark"] .file-picker {
+  background: rgba(31, 40, 50, 0.88);
+}
+
 .file-picker-button {
   display: inline-flex;
   align-items: center;
@@ -412,6 +447,11 @@ button.danger {
   background: rgba(247, 239, 228, 0.92);
   border: 1px solid rgba(180, 79, 46, 0.08);
   transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+body[data-color-mode="dark"] .note-card {
+  background: rgba(29, 37, 46, 0.92);
+  border-color: rgba(212, 126, 93, 0.14);
 }
 
 .note-card:hover {
@@ -515,9 +555,19 @@ button.danger {
   background: rgba(255, 245, 232, 0.98);
 }
 
+body[data-color-mode="dark"] .note-card.active {
+  border-color: rgba(212, 126, 93, 0.48);
+  background: rgba(35, 45, 55, 0.98);
+}
+
 .note-card[data-note-pinned="true"] {
   border-color: rgba(180, 79, 46, 0.28);
   background: linear-gradient(145deg, rgba(255, 247, 235, 0.98), rgba(250, 236, 218, 0.94));
+}
+
+body[data-color-mode="dark"] .note-card[data-note-pinned="true"] {
+  border-color: rgba(212, 126, 93, 0.3);
+  background: linear-gradient(145deg, rgba(40, 49, 59, 0.98), rgba(31, 39, 48, 0.94));
 }
 
 .compact-chips {
@@ -534,6 +584,10 @@ button.danger {
   border-radius: 14px;
   background: rgba(247, 239, 230, 0.9);
   border: 1px solid var(--line);
+}
+
+body[data-color-mode="dark"] .result-card {
+  background: rgba(29, 37, 46, 0.92);
 }
 
 .chips {
@@ -560,6 +614,10 @@ button.danger {
   background: rgba(255, 249, 242, 0.78);
 }
 
+body[data-color-mode="dark"] .optional-note-block {
+  background: rgba(27, 35, 43, 0.82);
+}
+
 .editor-overview {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.6fr);
@@ -575,6 +633,15 @@ button.danger {
 
 .editor-dropdown[open] {
   background: rgba(255, 250, 243, 0.94);
+}
+
+body[data-color-mode="dark"] .editor-dropdown {
+  border-color: rgba(212, 126, 93, 0.16);
+  background: rgba(28, 36, 45, 0.74);
+}
+
+body[data-color-mode="dark"] .editor-dropdown[open] {
+  background: rgba(31, 40, 49, 0.94);
 }
 
 .scratchpad-panel textarea,
