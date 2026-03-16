@@ -134,10 +134,100 @@ def test_can_save_ai_key_from_web_settings(tmp_path):
 
 def test_dashboard_renders_explicit_note_form_hooks(tmp_path):
     client = make_client(tmp_path)
+    created = client.post(
+        "/api/notes",
+        json={
+            "title": "Hook check",
+            "pinned": False,
+            "plain_notes": "",
+            "authors": "",
+            "publication_year": None,
+            "journal": "",
+            "doi": "",
+            "citation": "",
+            "study_design": "",
+            "methods": "",
+            "findings": "",
+            "limitations": "",
+            "body": "",
+            "attached_text": "",
+            "ai_summary": "",
+            "tags": [],
+        },
+    )
+    assert created.status_code == 201
     response = client.get("/")
     assert response.status_code == 200
     body = response.text
     assert 'id="note-id-input"' in body
+    assert 'id="note-pinned-input"' in body
     assert 'id="note-title-input"' in body
     assert 'id="save-feedback"' in body
     assert 'id="note-search-input"' in body
+    assert 'id="pin-current-note-button"' in body
+    assert 'data-open-note-link="true"' in body
+
+
+def test_pin_note_endpoint_updates_note(tmp_path):
+    client = make_client(tmp_path)
+    created = client.post(
+        "/api/notes",
+        json={
+            "title": "Pin me",
+            "pinned": False,
+            "plain_notes": "",
+            "authors": "",
+            "publication_year": None,
+            "journal": "",
+            "doi": "",
+            "citation": "",
+            "study_design": "",
+            "methods": "",
+            "findings": "",
+            "limitations": "",
+            "body": "",
+            "attached_text": "",
+            "ai_summary": "",
+            "tags": [],
+        },
+    ).json()
+
+    response = client.post(f"/api/notes/{created['id']}/pin", json={"pinned": True})
+    assert response.status_code == 200
+    assert response.json()["pinned"] is True
+
+
+def test_pin_note_form_route_redirects_and_persists(tmp_path):
+    client = make_client(tmp_path)
+    created = client.post(
+        "/api/notes",
+        json={
+            "title": "Pin from form",
+            "pinned": False,
+            "plain_notes": "",
+            "authors": "",
+            "publication_year": None,
+            "journal": "",
+            "doi": "",
+            "citation": "",
+            "study_design": "",
+            "methods": "",
+            "findings": "",
+            "limitations": "",
+            "body": "",
+            "attached_text": "",
+            "ai_summary": "",
+            "tags": [],
+        },
+    ).json()
+
+    response = client.post(
+        f"/notes/{created['id']}/pin",
+        data={"pinned": "true", "redirect_to": f"/?selected_note_id={created['id']}"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    assert response.headers["location"] == f"/?selected_note_id={created['id']}"
+
+    stored = client.get(f"/api/notes/{created['id']}").json()
+    assert stored["pinned"] is True

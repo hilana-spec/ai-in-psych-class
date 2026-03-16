@@ -165,32 +165,58 @@
           </div>
           <div class="note-list">
             {% for note in data.notes %}
-            <a
+            {% set note_open_url = "/?selected_note_id=" ~ note.id ~ (("&project_id=" ~ filters.project_id) if filters.project_id else "") ~ (("&tag=" ~ filters.tag) if filters.tag else "") ~ (("&study_design=" ~ filters.study_design) if filters.study_design else "") ~ ("&sort=" ~ filters.sort) %}
+            <div
               class="note-card {% if data.selected_note and data.selected_note.id == note.id %}active{% endif %}"
               data-note-search="{{ note.title }} {{ note.project_name or '' }} {{ note.study_design or '' }} {{ note.publication_year or '' }} {{ note.tags | join(' ') }}"
               data-note-id="{{ note.id }}"
-              href="/?selected_note_id={{ note.id }}{% if filters.project_id %}&project_id={{ filters.project_id }}{% endif %}{% if filters.tag %}&tag={{ filters.tag }}{% endif %}{% if filters.study_design %}&study_design={{ filters.study_design }}{% endif %}&sort={{ filters.sort }}">
+              data-note-pinned="{{ 'true' if note.pinned else 'false' }}">
               <div class="note-card-header">
-                <strong>{{ note.title }}</strong>
-                {% if data.selected_note and data.selected_note.id == note.id %}
-                <span class="note-badge current">Open</span>
+                <a
+                  class="note-card-open"
+                  href="{{ note_open_url }}"
+                  data-open-note-link="true">
+                  <strong>{{ note.title }}</strong>
+                </a>
+                <div class="note-card-actions">
+                  <form method="post" action="/notes/{{ note.id }}/pin" class="inline-form">
+                    <input type="hidden" name="pinned" value="{{ 'false' if note.pinned else 'true' }}" />
+                    <input type="hidden" name="redirect_to" value="{{ note_open_url }}" />
+                    <button
+                      type="submit"
+                      class="pin-note-button {% if note.pinned %}is-pinned{% endif %}"
+                      aria-label="{% if note.pinned %}Unpin note{% else %}Pin note{% endif %}">
+                      {% if note.pinned %}★{% else %}☆{% endif %}
+                    </button>
+                  </form>
+                  {% if data.selected_note and data.selected_note.id == note.id %}
+                  <span class="note-badge current">Open</span>
+                  {% endif %}
+                </div>
+              </div>
+              <a
+                class="note-card-body"
+                href="{{ note_open_url }}"
+                data-open-note-link="true">
+                <div class="note-meta-row">
+                  <span>{{ note.project_name or "No project" }}</span>
+                  <span>{{ note.study_design or "No design" }}</span>
+                  {% if note.publication_year %}
+                  <span>{{ note.publication_year }}</span>
+                  {% endif %}
+                  {% if note.pinned %}
+                  <span class="note-badge pinned-badge">Pinned</span>
+                  {% endif %}
+                </div>
+                {% if note.tags %}
+                <div class="chips compact-chips">
+                  {% for tag_name in note.tags[:3] %}
+                  <span class="chip">{{ tag_name }}</span>
+                  {% endfor %}
+                </div>
                 {% endif %}
-              </div>
-              <div class="note-meta-row">
-                <span>{{ note.project_name or "No project" }}</span>
-                <span>{{ note.study_design or "No design" }}</span>
-                {% if note.publication_year %}
-                <span>{{ note.publication_year }}</span>
-                {% endif %}
-              </div>
-              {% if note.tags %}
-              <div class="chips compact-chips">
-                {% for tag_name in note.tags[:3] %}
-                <span class="chip">{{ tag_name }}</span>
-                {% endfor %}
-              </div>
-              {% endif %}
-            </a>
+              </a>
+            </div>
             {% else %}
             <p class="muted" id="empty-note-list">No notes yet.</p>
             {% endfor %}
@@ -218,6 +244,18 @@
               </p>
             </div>
             <div class="inline-actions">
+              {% if data.selected_note %}
+              {% set selected_note_url = "/?selected_note_id=" ~ data.selected_note.id ~ (("&project_id=" ~ filters.project_id) if filters.project_id else "") ~ (("&tag=" ~ filters.tag) if filters.tag else "") ~ (("&study_design=" ~ filters.study_design) if filters.study_design else "") ~ ("&sort=" ~ filters.sort) %}
+              <form method="post" action="/notes/{{ data.selected_note.id }}/pin" class="inline-form">
+                <input type="hidden" name="pinned" value="{{ 'false' if data.selected_note.pinned else 'true' }}" />
+                <input type="hidden" name="redirect_to" value="{{ selected_note_url }}" />
+                <button id="pin-current-note-button" type="submit" class="secondary">
+                  {% if data.selected_note.pinned %}Unpin{% else %}Pin{% endif %}
+                </button>
+              </form>
+              {% else %}
+              <button id="pin-current-note-button" type="button" class="secondary" disabled>Pin</button>
+              {% endif %}
               <button id="save-note-button" type="button">Save note</button>
               <button id="delete-note-button" type="button" class="danger" {% if not data.selected_note %}disabled{% endif %}>Delete</button>
             </div>
@@ -225,6 +263,7 @@
 
           <form id="note-form" class="note-form">
             <input id="note-id-input" type="hidden" name="id" value="{{ data.selected_note.id if data.selected_note else '' }}" />
+            <input id="note-pinned-input" type="hidden" value="{{ 'true' if data.selected_note and data.selected_note.pinned else 'false' }}" />
             <div class="editor-overview">
               <label>
                 Title

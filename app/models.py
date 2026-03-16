@@ -32,6 +32,7 @@ class TagSuggestion(BaseModel):
 class ResearchNoteBase(BaseModel):
     project_id: Optional[int] = None
     title: str = Field(min_length=1, max_length=255)
+    pinned: bool = False
     plain_notes: str = ""
     authors: str = ""
     publication_year: Optional[int] = None
@@ -54,6 +55,7 @@ class ResearchNoteCreate(ResearchNoteBase):
 class ResearchNoteUpdate(BaseModel):
     project_id: Optional[int] = None
     title: Optional[str] = None
+    pinned: Optional[bool] = None
     plain_notes: Optional[str] = None
     authors: Optional[str] = None
     publication_year: Optional[int] = None
@@ -80,6 +82,7 @@ class ResearchNote(ResearchNoteBase):
 class NoteListItem(BaseModel):
     id: int
     title: str
+    pinned: bool = False
     project_id: Optional[int] = None
     project_name: Optional[str] = None
     study_design: str = ""
@@ -136,3 +139,7 @@ class AISettingsUpdate(BaseModel):
 
 class AISettingsStatus(BaseModel):
     ai_enabled: bool
+
+
+class PinNoteRequest(BaseModel):
+    pinned: bool

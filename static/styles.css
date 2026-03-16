@@ -427,6 +427,35 @@ button.danger {
   gap: 10px;
 }
 
+.note-card-open,
+.note-card-body {
+  color: inherit;
+  text-decoration: none;
+}
+
+.note-card-open {
+  display: inline-block;
+  min-width: 0;
+}
+
+.note-card-body {
+  display: grid;
+  gap: 8px;
+}
+
+.note-card-open:focus-visible,
+.note-card-body:focus-visible {
+  outline: 2px solid rgba(143, 59, 46, 0.45);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+
+.note-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .note-meta-row {
   display: flex;
   flex-wrap: wrap;
@@ -449,6 +478,33 @@ button.danger {
   background: rgba(143, 59, 46, 0.16);
 }
 
+.note-badge.pinned-badge {
+  background: rgba(180, 79, 46, 0.16);
+}
+
+.pin-note-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(180, 79, 46, 0.18);
+  color: var(--accent);
+  box-shadow: none;
+}
+
+.pin-note-button:hover:enabled {
+  box-shadow: 0 8px 18px rgba(180, 79, 46, 0.16);
+}
+
+.pin-note-button.is-pinned {
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  color: white;
+}
+
 .note-card.recently-saved {
   border-color: rgba(85, 107, 80, 0.5);
   box-shadow: 0 0 0 2px rgba(85, 107, 80, 0.12);
@@ -457,6 +513,11 @@ button.danger {
 .note-card.active {
   border-color: rgba(143, 59, 46, 0.45);
   background: rgba(255, 245, 232, 0.98);
+}
+
+.note-card[data-note-pinned="true"] {
+  border-color: rgba(180, 79, 46, 0.28);
+  background: linear-gradient(145deg, rgba(255, 247, 235, 0.98), rgba(250, 236, 218, 0.94));
 }
 
 .compact-chips {

@@ -74,11 +74,11 @@ class Repository:
         sort: str = "updated_desc",
     ) -> List[NoteListItem]:
         order_map = {
-            "updated_desc": "n.updated_at DESC",
-            "updated_asc": "n.updated_at ASC",
-            "title_asc": "n.title COLLATE NOCASE ASC",
-            "year_desc": "n.publication_year DESC, n.updated_at DESC",
-            "year_asc": "n.publication_year ASC, n.updated_at DESC",
+            "updated_desc": "n.pinned DESC, n.updated_at DESC",
+            "updated_asc": "n.pinned DESC, n.updated_at ASC",
+            "title_asc": "n.pinned DESC, n.title COLLATE NOCASE ASC",
+            "year_desc": "n.pinned DESC, n.publication_year DESC, n.updated_at DESC",
+            "year_asc": "n.pinned DESC, n.publication_year ASC, n.updated_at DESC",
         }
         order_clause = order_map.get(sort, order_map["updated_desc"])
         params: List[Any] = []
@@ -100,6 +100,7 @@ class Repository:
             SELECT
                 n.id,
                 n.title,
+                n.pinned,
                 n.project_id,
                 p.name AS project_name,
                 n.study_design,
@@ -129,15 +130,16 @@ class Repository:
             cursor = self.conn.execute(
                 """
                 INSERT INTO notes(
-                    project_id, title, plain_notes, authors, publication_year, journal, doi,
+                    project_id, title, pinned, plain_notes, authors, publication_year, journal, doi,
                     citation, study_design, methods, findings, limitations, body,
                     attached_text, ai_summary
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     payload.project_id,
                     payload.title.strip(),
+                    int(payload.pinned),
                     payload.plain_notes.strip(),
                     payload.authors.strip(),
                     payload.publication_year,
@@ -174,7 +176,7 @@ class Repository:
                 """
                 UPDATE notes
                 SET
-                    project_id = ?, title = ?, plain_notes = ?, authors = ?, publication_year = ?, journal = ?,
+                    project_id = ?, title = ?, pinned = ?, plain_notes = ?, authors = ?, publication_year = ?, journal = ?,
                     doi = ?, citation = ?, study_design = ?, methods = ?, findings = ?,
                     limitations = ?, body = ?, attached_text = ?, ai_summary = ?,
                     updated_at = CURRENT_TIMESTAMP
@@ -183,6 +185,7 @@ class Repository:
                 (
                     merged["project_id"],
                     merged["title"].strip(),
+                    int(bool(merged["pinned"])),
                     merged["plain_notes"].strip(),
                     merged["authors"].strip(),
                     merged["publication_year"],
@@ -208,6 +211,20 @@ class Repository:
             deleted = self.conn.execute("DELETE FROM notes WHERE id = ?", (note_id,))
             if deleted.rowcount == 0:
                 raise KeyError(f"Note {note_id} not found")
+
+    def set_note_pinned(self, note_id: int, pinned: bool) -> ResearchNote:
+        with transaction(self.conn):
+            updated = self.conn.execute(
+                """
+                UPDATE notes
+                SET pinned = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                """,
+                (int(pinned), note_id),
+            )
+            if updated.rowcount == 0:
+                raise KeyError(f"Note {note_id} not found")
+        return self.get_note(note_id)
 
     def set_note_tags(self, note_id: int, tag_names: List[str]) -> None:
         normalized_pairs = []

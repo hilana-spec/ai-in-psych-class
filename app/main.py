@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -18,6 +18,7 @@ from app.models import (
     AISettingsUpdate,
     AnalyzeNoteResponse,
     DashboardData,
+    PinNoteRequest,
     Project,
     ProjectCreate,
     QuestionAnswer,
@@ -203,6 +204,30 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
             repo.delete_note(note_id)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.post("/api/notes/{note_id}/pin", response_model=ResearchNote)
+    def pin_note(
+        note_id: int,
+        payload: PinNoteRequest,
+        repo: Repository = Depends(get_repository),
+    ) -> ResearchNote:
+        try:
+            return repo.set_note_pinned(note_id, payload.pinned)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.post("/notes/{note_id}/pin")
+    def pin_note_from_form(
+        note_id: int,
+        pinned: bool = Form(...),
+        redirect_to: str = Form(default="/"),
+        repo: Repository = Depends(get_repository),
+    ) -> RedirectResponse:
+        try:
+            repo.set_note_pinned(note_id, pinned)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return RedirectResponse(url=redirect_to, status_code=303)
 
     @app.post("/api/notes/{note_id}/analyze", response_model=AnalyzeNoteResponse)
     def analyze_note(

@@ -66,3 +66,19 @@ def test_fts_search_and_delete(tmp_path):
 
     repo.delete_note(first.id)
     assert repo.search_notes("mindfulness", limit=5) == []
+
+
+def test_pinned_notes_sort_first_and_can_toggle(tmp_path):
+    repo = make_repo(tmp_path)
+    first = repo.create_note(ResearchNoteCreate(title="First note", tags=[]))
+    second = repo.create_note(ResearchNoteCreate(title="Second note", tags=[]))
+
+    pinned = repo.set_note_pinned(second.id, True)
+    assert pinned.pinned is True
+
+    listed = repo.list_notes(sort="updated_desc")
+    assert listed[0].id == second.id
+    assert listed[0].pinned is True
+
+    unpinned = repo.set_note_pinned(second.id, False)
+    assert unpinned.pinned is False

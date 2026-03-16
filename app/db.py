@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS notes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     project_id INTEGER REFERENCES projects(id) ON DELETE SET NULL,
     title TEXT NOT NULL,
+    pinned INTEGER NOT NULL DEFAULT 0,
     plain_notes TEXT NOT NULL DEFAULT '',
     authors TEXT NOT NULL DEFAULT '',
     publication_year INTEGER,
@@ -110,6 +111,8 @@ def _migrate_notes_table(conn: sqlite3.Connection) -> None:
     }
     if "plain_notes" not in columns:
         conn.execute("ALTER TABLE notes ADD COLUMN plain_notes TEXT NOT NULL DEFAULT ''")
+    if "pinned" not in columns:
+        conn.execute("ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")
 
 
 def _rebuild_fts(conn: sqlite3.Connection) -> None:
